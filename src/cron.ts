@@ -24,24 +24,23 @@ function parseField(
   max: number,
   names?: Map<string, number>,
 ): number[] {
+  const value = (token: string): number => {
+    const named = names?.get(token.toLowerCase());
+    if (named !== undefined) return named;
+    if (!/^\d+$/.test(token)) throw new Error(`bad value in "${token}"`);
+    return Number(token);
+  };
   const out = new Set<number>();
   for (const part of field.split(",")) {
-    const [rangePart, stepRaw] = part.split("/");
-    const step = stepRaw ? parseInt(stepRaw, 10) : 1;
-    if (!Number.isFinite(step) || step < 1) throw new Error(`bad step in "${part}"`);
-    let lo: number, hi: number;
-    if (rangePart === "*") {
-      lo = min;
-      hi = max;
-    } else if (rangePart.includes("-")) {
-      const [a, b] = rangePart.split("-");
-      lo = names ? (names.get(a.toLowerCase()) ?? parseInt(a, 10)) : parseInt(a, 10);
-      hi = names ? (names.get(b.toLowerCase()) ?? parseInt(b, 10)) : parseInt(b, 10);
-    } else {
-      lo = names ? (names.get(rangePart.toLowerCase()) ?? parseInt(rangePart, 10)) : parseInt(rangePart, 10);
-      hi = lo;
+    const [rangePart, stepRaw = "1", extra] = part.split("/");
+    const step = Number(stepRaw);
+    if (extra !== undefined || !/^\d+$/.test(stepRaw) || !Number.isSafeInteger(step) || step < 1) {
+      throw new Error(`bad step in "${part}"`);
     }
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) throw new Error(`bad value in "${part}"`);
+    const [start, end, trailing] = rangePart.split("-");
+    if (trailing !== undefined) throw new Error(`bad range in "${part}"`);
+    const lo = rangePart === "*" ? min : value(start);
+    const hi = rangePart === "*" ? max : end === undefined ? lo : value(end);
     if (lo < min || hi > max || lo > hi) {
       throw new Error(`range ${lo}-${hi} outside ${min}-${max}`);
     }

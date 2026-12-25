@@ -78,3 +78,12 @@ test("explainLine handles comments and errors", () => {
   const good = explainLine("0 12 * * 1");
   assert.ok(good.desc!.includes("at 12:00"));
 });
+
+test("parse rejects partial numbers and extra separators", () => {
+  for (const field of ["12x", "*/5m", "*/", "*/2/3", "5-10-15", "3.5", "4,", "-3", "1-"]) {
+    assert.equal(parse(field + " * * * *").ok, false, field);
+  }
+  assert.equal(parse("0 0 * 2feb mon").ok, false);
+  assert.equal(parse("0 0 * jan-mar mon-fri/2").ok, true);
+  assert.deepEqual(parse("05,09 0 * * 0,7").expr?.minute, [5, 9]);
+});
